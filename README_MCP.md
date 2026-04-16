@@ -23,7 +23,7 @@ pip install -r requirements_mcp.txt
 
 ## 2 — OCI config file
 
-Create or edit `~/.oci/config`. Add the standard OCI fields **plus** the custom `domain_url` key required by MCP servers 1 and 3:
+Create or edit `~/.oci/config`. Add the standard OCI fields. `domain_url` is **optional** — MCP Server 1 uses it if present, and both Server 1 and Server 3 auto-discover domains via `list_domains()` if it is absent:
 
 ```ini
 [DEFAULT]
@@ -33,8 +33,8 @@ tenancy     = ocid1.tenancy.oc1..aaaa<your-tenancy-ocid>
 region      = eu-frankfurt-1
 key_file    = ~/.oci/oci_api_key.pem
 
-# Required by MCP servers 1 and 3 — Identity Domains endpoint
-domain_url  = https://idcs-<your-hash>.identity.oraclecloud.com
+# Optional — speeds up startup if provided; otherwise domains are auto-discovered
+# domain_url = https://idcs-<your-hash>.identity.oraclecloud.com
 
 # Optional: a second profile for a different environment
 [PROD]
@@ -43,10 +43,10 @@ fingerprint = ...
 tenancy     = ocid1.tenancy.oc1..bbbb...
 region      = eu-amsterdam-1
 key_file    = ~/.oci/oci_api_key_prod.pem
-domain_url  = https://idcs-<prod-hash>.identity.oraclecloud.com
+# domain_url = https://idcs-<prod-hash>.identity.oraclecloud.com
 ```
 
-> **Finding your `domain_url`:**  
+> **Finding your `domain_url` (optional):**  
 > OCI Console → Identity & Security → Domains → *your domain* → Domain URL
 
 ---
@@ -63,6 +63,8 @@ python mcp_iam_domain.py \
     --host 0.0.0.0 \
     --port 8001
 ```
+
+> Add `--compartment-id <tenancy-ocid>` to target a specific root compartment. Defaults to the `tenancy` value in the config profile. All active Identity Domains in that compartment are discovered automatically at startup.
 
 **Terminal 2 — IAM Audit Trail**
 ```bash
@@ -114,14 +116,15 @@ curl http://localhost:8003/sse    # Governance Snapshot
 
 | Tool | Description |
 |---|---|
-| `list_users` | List users with optional SCIM filter |
-| `get_user` | Get user by OCID or username |
-| `create_user` | Create a new user and assign groups |
+| `list_domains` | List all Identity Domains discovered in the tenancy at startup |
+| `list_users` | List users with optional SCIM filter (all domains or one) |
+| `get_user` | Get user by OCID or username (all domains or one) |
+| `create_user` | Create a new user in a named domain and assign groups |
 | `deactivate_user` | Disable a user account (`PATCH active=false`) |
 | `activate_user` | Re-enable a user account |
 | `delete_user` | Permanently delete (requires `force=True`) |
 | `update_user` | Update name, email, department |
-| `list_groups` | List groups with optional filter |
+| `list_groups` | List groups with optional filter (all domains or one) |
 | `assign_group` | Add user to a group |
 | `remove_group` | Remove user from a group |
 | `get_user_groups` | List all groups a user belongs to |
@@ -142,7 +145,7 @@ curl http://localhost:8003/sse    # Governance Snapshot
 
 | Tool | Description |
 |---|---|
-| `take_snapshot` | Pull live OCI IAM → timestamped DB snapshot |
+| `take_snapshot` | Pull live OCI IAM → timestamped DB snapshot (captures last successful logon, last failed logon, failed attempt count per user) |
 | `list_snapshots` | List all snapshots in the registry |
 | `get_snapshot` | Retrieve all user rows from a snapshot |
 | `compare_to_live` | Diff a snapshot vs live OCI IAM and write deviation flags |
@@ -150,7 +153,8 @@ curl http://localhost:8003/sse    # Governance Snapshot
 | `get_snapshot_summary` | Stats: group/dept distribution and deviation count |
 | `delete_snapshot` | Permanently remove a snapshot (requires `confirm=True`) |
 | `flag_deviation` | Manually annotate a deviation on a row |
-| `get_risk_report` | Inactivity-based risk report from live IAM data |
+| `get_risk_report` | Risk report combining inactivity + failed login signals (10+ failures in 14 days escalates to CRITICAL/HIGH; privileged accounts escalated further) |
+| `get_login_activity` | Per-user login activity report: last successful logon, last failed logon, failed count over a configurable window; supports filtering by min failures and domain |
 
 ---
 

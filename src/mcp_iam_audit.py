@@ -177,7 +177,7 @@ def _fetch_events(
 # ─────────────────────────────────────────────
 mcp = FastMCP(
     name="oci-iam-audit-trail",
-    description="Retrieve and filter OCI Audit Service events for IAM governance",
+    instructions="Retrieve and filter OCI Audit Service events for IAM governance",
 )
 
 
@@ -451,7 +451,6 @@ if __name__ == "__main__":
     log.info("Starting OCI IAM Audit Trail MCP Server")
     log.info("OCI config: %s  profile: %s", args.oci_config, args.oci_profile)
     log.info("Compartment: %s", compartment_id)
-    log.info("Listening on http://%s:%d", args.host, args.port)
 
     try:
         audit_client = build_client(args.oci_config, args.oci_profile)
@@ -459,4 +458,9 @@ if __name__ == "__main__":
         log.error("Failed to initialise OCI client: %s", e)
         sys.exit(1)
 
-    mcp.run(transport="sse", host=args.host, port=args.port)
+    # host and port live on mcp.settings in the official MCP SDK (mcp[cli]).
+    mcp.settings.host = args.host
+    mcp.settings.port = args.port
+
+    log.info("Listening on http://%s:%d/sse", args.host, args.port)
+    mcp.run(transport="sse")

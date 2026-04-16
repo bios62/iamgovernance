@@ -6,6 +6,10 @@ temp/**
 secrets/
 secrets/**
 
+# Ignore config files
+config/
+config/**
+
 # Optional: common extras
 *.log
 *.tmp

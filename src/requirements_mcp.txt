@@ -1,0 +1,15 @@
+# MCP Server Requirements
+# Install with: pip install -r requirements_mcp.txt
+
+# MCP framework
+mcp[cli]>=1.3.0
+
+# OCI Python SDK
+oci>=2.126.0
+
+# MySQL connector (for MCP Server 3 — Governance Snapshot)
+mysql-connector-python>=8.3.0
+
+# HTTP server support (used by FastMCP SSE transport)
+uvicorn[standard]>=0.29.0
+starlette>=0.37.0

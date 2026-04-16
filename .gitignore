@@ -1,0 +1,17 @@
+# Ignore temp files
+temp/
+temp/**
+
+# Ignore secret files
+secrets/
+secrets/**
+
+# Optional: common extras
+*.log
+*.tmp
+.env
+.env.*
+.DS_Store
+node_modules/
+__pycache__/
+
